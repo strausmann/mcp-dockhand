@@ -4,25 +4,40 @@
 > Wird täglich vom Workflow `.github/workflows/api-schema-sync.yml` neu erzeugt und bei
 > Änderung committet. Grundlage: `docs/dockhand-openapi.json` (via `deriveRoutesFromOpenapi()`).
 
-**Erzeugt:** 2026-11-24T17:37:18.683Z
-**Dockhand-Upstream-Commit:** `0b194bd584a9c13fa97646ff8679b089e284a2af`
-**Schema-Endpunkte gesamt:** 289
+**Erzeugt:** 2026-11-30T18:39:51.768Z
+**Dockhand-Upstream-Commit:** `d56b70ecebc0bee985355d8684717ae41ba60242`
+**Schema-Endpunkte gesamt:** 291
 
 ## Coverage
 
-**100.0%** (388/388 in-Scope-Endpunkte haben ein MCP-Tool)
+**99.0%** (388/392 in-Scope-Endpunkte haben ein MCP-Tool)
 
 | Status | Anzahl |
 |--------|--------|
 | COVERED | 388 |
-| MISSING_TOOL | 0 |
+| MISSING_TOOL | 4 |
 | Deliberately omitted (Registry, siehe unten) | 4 |
 | ORPHANED_TOOL | 0 |
 | Bewusst ausgeschlossen (Streams, Callbacks, interne Routen) | 26 |
 
-## MISSING_TOOL
+## MISSING_TOOL — nach Bereich
 
-Keine — alle in-Scope-Endpunkte haben ein MCP-Tool.
+Endpunkte, die laut Schema existieren, aber (noch) kein MCP-Tool haben — gruppiert nach dem
+ersten Pfad-Segment nach `/api/`:
+
+### environments (3)
+
+| HTTP | Pfad | Path-Parameter |
+|------|------|----------------|
+| GET | `/api/environments/{id}/build-cache-prune` | id |
+| POST | `/api/environments/{id}/build-cache-prune` | id |
+| PUT | `/api/environments/{id}/build-cache-prune` | id |
+
+### prune (1)
+
+| HTTP | Pfad | Path-Parameter |
+|------|------|----------------|
+| POST | `/api/prune/build-cache` | - |
 
 ## Deliberately omitted (with reason)
 

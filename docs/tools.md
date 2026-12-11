@@ -2,7 +2,7 @@
 
 # Tools
 
-Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tools are registered; see [README → Read-only mode and tool filter](../README.md#read-only-mode-and-tool-filter). Endpoints and summaries come from the Dockhand OpenAPI spec pinned at commit `0b194bd584a9c13fa97646ff8679b089e284a2af`.
+Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tools are registered; see [README → Read-only mode and tool filter](../README.md#read-only-mode-and-tool-filter). Endpoints and summaries come from the Dockhand OpenAPI spec pinned at commit `d56b70ecebc0bee985355d8684717ae41ba60242`.
 
 **Tools:** 399 · **read:** 155 · **write:** 244
 
@@ -185,7 +185,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `get_privacy_policy` | read | GET | `/api/legal/privacy` | Return the bundled PRIVACY.txt — as JSON by default, or as raw text/plain when format=text |
 | `get_profile` | read | GET | `/api/profile` | Get the authenticated user's own profile |
 | `get_profile_preferences` | read | GET | `/api/profile/preferences` | Get the current user's UI preferences (theme, fonts, editor options) |
-| `get_prometheus_metrics` | read | GET | `/metrics` | Prometheus metrics endpoint (disabled and 404s unless EXPORT_METRICS=true; public if app auth is disabled or EXPORT_METRICS_PUBLIC=true, otherwise requires a session or bearer token) |
+| `get_prometheus_metrics` | read | GET | `/metrics` | Prometheus metrics endpoint (disabled and 404s unless EXPORT_METRICS=true; public if app auth is disabled or EXPORT_METRICS_PUBLIC=true, otherwise requires a session or bearer token; refused for an environment-scoped Enterprise user, who must not read the instance-wide snapshot) |
 | `get_registry` | read | GET | `/api/registries/{id}` | Get a single registry by ID with the password stripped (only a hasCredentials flag) |
 | `get_registry_catalog` | write | GET | `/api/registry/catalog` | List repositories in a registry's V2 catalog (with Harbor project-API fallback), paginated |
 | `get_registry_tag_info` | write | GET | `/api/registry/tag-info` | Resolve the compressed size and creation date of a single registry tag from its manifest (lazy per-tag fetch for the registry browser) |
