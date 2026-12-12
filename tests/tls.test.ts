@@ -11,7 +11,7 @@ import {
   readTlsMaterial,
   shouldWarnPlaintextBearer,
 } from '../src/tls.js';
-import { makeTestCert } from './helpers/tls-fixtures.js';
+import { encryptKey, makeTestCert } from './helpers/tls-fixtures.js';
 
 let dir: string;
 beforeEach(() => {
@@ -82,6 +82,21 @@ describe('readTlsMaterial', () => {
     writeFileSync(join(dir, 'c.pem'), 'not a certificate');
     writeFileSync(join(dir, 'k.pem'), pair.key);
     expect(() => readTlsMaterial(base(join(dir, 'c.pem'), join(dir, 'k.pem')))).toThrow(TlsConfigError);
+  });
+
+  it('fails closed on a passphrase-protected key (no passphrase is supported, no prompt)', () => {
+    const pair = makeTestCert();
+    writeFileSync(join(dir, 'c.pem'), pair.cert);
+    writeFileSync(join(dir, 'k.pem'), encryptKey(pair.key, 'secret-pass'));
+    let message = '';
+    try {
+      readTlsMaterial(base(join(dir, 'c.pem'), join(dir, 'k.pem')));
+    } catch (error) {
+      expect(error).toBeInstanceOf(TlsConfigError);
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/not a valid, matching/);
+    expect(message).not.toContain('secret-pass');
   });
 
   it('fails when the key does not belong to the certificate, and the error carries no key material', () => {

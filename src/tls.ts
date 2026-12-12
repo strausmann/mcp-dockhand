@@ -178,18 +178,32 @@ export function reloadTlsContext(
   return true;
 }
 
+export interface TlsWatchOptions {
+  /** Delay between the last file event and the reload. Default 500 ms. */
+  debounceMs?: number;
+  /** Period of the housekeeping check (expiry warning, reload retry, watcher re-arm). Default 24 h. */
+  checkIntervalMs?: number;
+}
+
 /**
- * Reloads on file changes and on SIGHUP. Watches the parent directories (filtered by file name)
- * rather than the files: renewal tools replace files by rename (and Kubernetes/Docker secrets swap
- * a symlink), which would orphan a watch on the old inode. Returns a disposer.
+ * Reloads on file changes and on SIGHUP, and once a day re-checks expiry, retries a reload and
+ * re-arms watchers that died. Watches the parent directories (filtered by file name) rather than
+ * the files: renewal tools replace files by rename (and Kubernetes/Docker secrets swap a
+ * symlink), which would orphan a watch on the old inode. A directory that is deleted and
+ * re-created can kill its watch without any event; the housekeeping check re-reads the files
+ * regardless (and re-arms a watcher that reported an error or close), so a renewal is picked up
+ * at the latest at the next check. SIGHUP works at any time.
+ * Returns a disposer.
  */
 export function watchTlsFiles(
   server: HttpsServer,
   config: TlsConfig,
   current: { cert: Buffer; key: Buffer },
   log: TlsLog,
-  debounceMs = 500,
+  opts: TlsWatchOptions = {},
 ): () => void {
+  const debounceMs = opts.debounceMs ?? 500;
+  const checkIntervalMs = opts.checkIntervalMs ?? 86_400_000;
   let timer: NodeJS.Timeout | undefined;
   const trigger = (): void => {
     clearTimeout(timer);
@@ -199,27 +213,43 @@ export function watchTlsFiles(
     timer.unref();
   };
 
-  const watchers: FSWatcher[] = [];
   const dirs = new Map<string, Set<string>>();
   for (const file of [config.certFile, config.keyFile]) {
     const dir = dirname(file);
     dirs.set(dir, (dirs.get(dir) ?? new Set()).add(basename(file)));
   }
-  for (const [dir, names] of dirs) {
+  const watchers = new Map<string, FSWatcher>();
+  const arm = (dir: string, names: Set<string>): void => {
+    if (watchers.has(dir)) return;
     try {
       const watcher = watch(dir, (_event, filename) => {
         // filename can be null on some platforms; a symlink swap shows up under another name
         // (e.g. "..data"), so react to anything in the directory — reload is cheap and idempotent.
         if (filename === null || names.has(filename.toString()) || filename.toString().startsWith('..')) trigger();
       });
+      const drop = (): void => {
+        if (watchers.get(dir) === watcher) watchers.delete(dir);
+        watcher.close();
+      };
       watcher.on('error', (error) => {
-        log.warn({ component: 'tls', dir, reason: errorCode(error) }, 'TLS file watcher error; use SIGHUP to reload');
+        log.warn({ component: 'tls', dir, reason: errorCode(error) }, 'TLS file watcher error; will re-arm, SIGHUP also reloads');
+        drop();
       });
-      watchers.push(watcher);
+      watcher.on('close', drop);
+      watchers.set(dir, watcher);
     } catch (error) {
-      log.warn({ component: 'tls', dir, reason: errorCode(error) }, 'cannot watch TLS directory; use SIGHUP to reload');
+      log.warn({ component: 'tls', dir, reason: errorCode(error) }, 'cannot watch TLS directory; will retry, SIGHUP also reloads');
     }
-  }
+  };
+  for (const [dir, names] of dirs) arm(dir, names);
+
+  const housekeeping = setInterval(() => {
+    for (const [dir, names] of dirs) arm(dir, names);
+    reloadTlsContext(server, config, current, log);
+    const warning = certificateExpiryWarning(describeCertificate(current.cert));
+    if (warning) log.warn({ component: 'tls' }, warning);
+  }, checkIntervalMs);
+  housekeeping.unref();
 
   const onSighup = (): void => {
     clearTimeout(timer);
@@ -229,7 +259,8 @@ export function watchTlsFiles(
 
   return () => {
     clearTimeout(timer);
-    for (const w of watchers) w.close();
+    clearInterval(housekeeping);
+    for (const w of [...watchers.values()]) w.close();
     process.off('SIGHUP', onSighup);
   };
 }

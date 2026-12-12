@@ -30,7 +30,7 @@ import {
 } from './session-lifecycle.js';
 import { getRequestBodyLimitConfig } from './request-body-limit.js';
 import type { DockhandConfig } from './types/dockhand.js';
-import { logger } from './utils/logger.js';
+import { describeThrown, logger } from './utils/logger.js';
 import { extendLogContext, log } from './utils/log-context.js';
 import { createAccessLogMiddleware } from './utils/access-log-middleware.js';
 import { parseTrustedProxies } from './utils/client-ip.js';
@@ -42,6 +42,7 @@ import {
   shouldWarnPlaintextBearer,
   watchTlsFiles,
   type TlsConfig,
+  type TlsWatchOptions,
 } from './tls.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
@@ -52,6 +53,8 @@ export interface ServerConfig {
   host?: string;
   /** Overrides MCP_TLS_* from the environment (tests). Omitted -> read from the environment. */
   tls?: TlsConfig;
+  /** Reload timing; a test hook, production uses the defaults. */
+  tlsWatch?: TlsWatchOptions;
 }
 
 interface SessionEntry {
@@ -432,12 +435,20 @@ export async function createServer(config: ServerConfig): Promise<HttpServer> {
         { cert: tlsMaterial.cert, key: tlsMaterial.key, minVersion: tlsConfig.minVersion },
         app,
       );
-      const stopWatching = watchTlsFiles(httpsServer, tlsConfig, { cert: tlsMaterial.cert, key: tlsMaterial.key }, logger);
+      const stopWatching = watchTlsFiles(httpsServer, tlsConfig, { cert: tlsMaterial.cert, key: tlsMaterial.key }, logger, config.tlsWatch);
       httpsServer.on('close', stopWatching);
       httpServer = httpsServer;
-      httpServer.once('error', (error) => {
+      const onStartupError = (error: Error): void => {
         stopWatching();
         reject(error);
+      };
+      httpServer.once('error', onStartupError);
+      httpServer.once('listening', () => {
+        // Past startup: a later server error must be logged, not left to crash as unhandled.
+        httpServer.off('error', onStartupError);
+        httpServer.on('error', (error) => {
+          logger.error({ component: 'server', ...describeThrown(error) }, 'HTTPS server error');
+        });
       });
       httpServer.listen(config.port, host, onListening);
     } else {

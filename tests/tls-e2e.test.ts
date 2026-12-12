@@ -4,11 +4,12 @@ import http from 'node:http';
 import tls from 'node:tls';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { X509Certificate } from 'node:crypto';
 import { createServer } from '../src/server.js';
+import type { TlsWatchOptions } from '../src/tls.js';
 import type { ServerConfig } from '../src/server.js';
 import { logger } from '../src/utils/logger.js';
 import { probeHealth } from '../src/healthcheck.js';
@@ -36,11 +37,15 @@ function install(pair: TestCert): void {
 }
 const fingerprintOf = (pair: TestCert): string => new X509Certificate(pair.cert).fingerprint256;
 
-async function start(tlsOn: boolean): Promise<number> {
+/** Watcher effectively off: a huge debounce and housekeeping period, so only SIGHUP can trigger a reload. */
+const NO_WATCH: TlsWatchOptions = { debounceMs: 3_600_000, checkIntervalMs: 3_600_000 };
+
+async function start(tlsOn: boolean, tlsWatch?: TlsWatchOptions): Promise<number> {
   server = await createServer({
     dockhand: DUMMY_DOCKHAND,
     port: 0,
     host: '127.0.0.1',
+    ...(tlsWatch ? { tlsWatch } : {}),
     ...(tlsOn ? { tls: { certFile: certFile(), keyFile: keyFile(), minVersion: 'TLSv1.2' as const } } : {}),
   });
   return (server.address() as AddressInfo).port;
@@ -199,45 +204,77 @@ describe('certificate reload', () => {
     expect(served).toBe(fingerprintOf(b));
   });
 
-  it('reloads on SIGHUP', async () => {
+  it('reloads on SIGHUP alone (watcher disabled, checked immediately after the signal)', async () => {
     const a = makeTestCert();
     const b = makeTestCert();
     install(a);
-    const port = await start(true);
-    // Write in place so the file watcher stays out of the picture long enough to prove SIGHUP alone does it.
+    const port = await start(true, NO_WATCH);
     writeFileSync(keyFile(), b.key);
     writeFileSync(certFile(), b.cert);
+    // Without a SIGHUP the watcher would need an hour: nothing else can have reloaded.
+    expect(await servedFingerprint(port)).toBe(fingerprintOf(a));
     process.emit('SIGHUP');
+    // The reload is synchronous: no waiting, the very next connection gets the new certificate.
+    expect(await servedFingerprint(port)).toBe(fingerprintOf(b));
+  });
+
+  it('keeps the old certificate and warns when the new pair is invalid, then recovers (SIGHUP only)', async () => {
+    const a = makeTestCert();
+    install(a);
+    const warn = vi.spyOn(logger, 'warn');
+    const port = await start(true, NO_WATCH);
+    const skipped = () => warn.mock.calls.filter((c) => String(c[1]).includes('TLS reload skipped')).length;
+
+    writeFileSync(certFile(), 'garbage');
+    process.emit('SIGHUP');
+    expect(skipped()).toBe(1);
+    expect(await servedFingerprint(port)).toBe(fingerprintOf(a));
+
+    const b = makeTestCert();
+    writeFileSync(certFile(), b.cert); // key still belongs to a
+    process.emit('SIGHUP');
+    expect(skipped()).toBe(2);
+    expect(await servedFingerprint(port)).toBe(fingerprintOf(a));
+
+    writeFileSync(keyFile(), b.key);
+    process.emit('SIGHUP');
+    expect(skipped()).toBe(2);
+    expect(await servedFingerprint(port)).toBe(fingerprintOf(b));
+  });
+
+  it('still picks up a renewed certificate after the certificate directory was deleted and re-created', async () => {
+    const a = makeTestCert();
+    const b = makeTestCert();
+    install(a);
+    const port = await start(true, { debounceMs: 50, checkIntervalMs: 150 });
+    rmSync(dir, { recursive: true, force: true });
+    await new Promise((r) => setTimeout(r, 300));
+    mkdirSync(dir);
+    await new Promise((r) => setTimeout(r, 500));
+    // The old watch may be dead without any event (inotify drops it silently); what guarantees the
+    // renewal is the periodic check, which re-reads the files and re-arms a watcher that reported an error.
+    install(b);
     const served = await waitFor(() => servedFingerprint(port), (fp) => fp === fingerprintOf(b));
     expect(served).toBe(fingerprintOf(b));
   });
 
-  it('keeps the old certificate and warns when the new pair is invalid', async () => {
-    const a = makeTestCert();
-    install(a);
+  it('repeats the expiry warning from the housekeeping timer', async () => {
+    install(makeTestCert({ days: 5 }));
     const warn = vi.spyOn(logger, 'warn');
-    const port = await start(true);
+    await start(true, { debounceMs: 3_600_000, checkIntervalMs: 100 });
+    const expiry = () => warn.mock.calls.filter((c) => String(c[1]).includes('TLS certificate expires in')).length;
+    const atStart = expiry();
+    expect(atStart).toBe(1);
+    await waitFor(() => expiry(), (n) => n >= atStart + 2);
+    expect(expiry()).toBeGreaterThanOrEqual(atStart + 2);
+  });
 
-    // 1) garbage
-    writeFileSync(certFile(), 'garbage');
-    process.emit('SIGHUP');
-    await waitFor(() => warn.mock.calls.length, (n) => n > 0);
-    expect(warn.mock.calls.some((c) => String(c[1]).includes('TLS reload skipped'))).toBe(true);
-    expect(await servedFingerprint(port)).toBe(fingerprintOf(a));
-
-    // 2) valid cert, key of another certificate
-    const b = makeTestCert();
-    const before = warn.mock.calls.length;
-    writeFileSync(certFile(), b.cert);
-    process.emit('SIGHUP');
-    await waitFor(() => warn.mock.calls.length, (n) => n > before);
-    expect(await servedFingerprint(port)).toBe(fingerprintOf(a));
-
-    // 3) recovery: the matching key arrives, the new certificate goes live
-    writeFileSync(keyFile(), b.key);
-    process.emit('SIGHUP');
-    const served = await waitFor(() => servedFingerprint(port), (fp) => fp === fingerprintOf(b));
-    expect(served).toBe(fingerprintOf(b));
+  it('logs a server error after startup instead of leaving it unhandled', async () => {
+    install(makeTestCert());
+    const err = vi.spyOn(logger, 'error');
+    await start(true, NO_WATCH);
+    expect(() => server!.emit('error', new Error('late failure'))).not.toThrow();
+    expect(err.mock.calls.some((c) => String(c[1]).includes('HTTPS server error'))).toBe(true);
   });
 
   it('stops reacting to SIGHUP once the server is closed', async () => {

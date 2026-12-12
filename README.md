@@ -153,6 +153,10 @@ MCP_TLS_KEY_FILE=/certs/tls.key    # PEM, unencrypted
 - **Fail closed.** Only one of the two variables, an unreadable file, a malformed PEM, or a key that
   does not belong to the certificate stops the server at startup with a message naming the
   problem. It never falls back to plain HTTP.
+- **Empty means off.** A variable that is set but empty (for example Compose `${MCP_TLS_CERT_FILE:-}`
+  with nothing behind it) counts as *not set*: with both empty the server starts on plain HTTP.
+  Check the `protocol` field of the `listening` log line, or the `bearer token over plaintext HTTP`
+  warning, after changing the configuration. Setting just one of the two is an error.
 - **Startup log.** The `tls` log line shows the certificate subject, SAN, expiry date and SHA-256
   fingerprint (never key material). A certificate that expires in under 14 days, or already has,
   is logged as a warning. Without TLS, a set `MCP_AUTH_TOKEN` on a non-loopback `MCP_HOST` logs
@@ -161,14 +165,19 @@ MCP_TLS_KEY_FILE=/certs/tls.key    # PEM, unencrypted
   triggers a reload too. A new, valid pair is served to *new* connections right away (existing
   connections keep the old certificate until they close). If the new pair is invalid (for
   example the certificate was replaced before its key), the previous certificate stays active
-  and a `TLS reload skipped` warning is logged; the next change retries. Mount the directory,
+  and a `TLS reload skipped` warning is logged; the next change retries. Once a day the server
+  also re-reads the files and repeats the expiry warning, which covers a certificate directory
+  that was deleted and re-created (a file watch can die silently then). Mount the directory,
   not a single file, when you run in Docker, so replaced files are seen.
 - **`MCP_ALLOWED_HOSTS`** still applies unchanged: list the `host:port` your clients use, and make
   sure that hostname is in the certificate's SAN, otherwise clients reject the certificate.
 - **Container healthcheck.** The image's healthcheck is `node dist/healthcheck.js`. It probes
   `127.0.0.1` and, when `MCP_TLS_CERT_FILE` is set, uses HTTPS **without verifying the
   certificate**, so a self-signed or internal-CA certificate does not make the container
-  `unhealthy`. This is limited to the loopback probe inside the container.
+  `unhealthy`. This is limited to the loopback probe inside the container. The probe always
+  targets `127.0.0.1` (only the port follows `MCP_PORT`): with `MCP_HOST` bound to one specific
+  non-loopback address, it cannot reach the server and the container reports `unhealthy`; keep
+  the default `0.0.0.0` bind in the container and restrict exposure through the published port.
 
 #### Example: self-signed certificate or internal CA
 
