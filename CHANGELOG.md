@@ -5,6 +5,17 @@ All notable changes to **MCP-Dockhand** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.22.0](https://github.com/strausmann/mcp-dockhand/compare/v1.21.0...v1.22.0) (2026-12-12)
+
+### Features
+
+* **security:** native HTTPS via MCP_TLS_CERT_FILE / MCP_TLS_KEY_FILE ([#360](https://github.com/strausmann/mcp-dockhand/issues/360)) ([b03f69a](https://github.com/strausmann/mcp-dockhand/commit/b03f69a566f7097e115c687b5b48840382c7ff4e))
+* **tools:** cover Dockhand 1.0.60-1.0.61 (pin to v1.0.61) ([#359](https://github.com/strausmann/mcp-dockhand/issues/359)) ([94d2d87](https://github.com/strausmann/mcp-dockhand/commit/94d2d874597fa60e9ea16a30971013e09b1a63b6)), references [#354](https://github.com/strausmann/mcp-dockhand/issues/354)
+
+### Bug Fixes
+
+* **security:** reject dot segments in path parameters ([#348](https://github.com/strausmann/mcp-dockhand/issues/348)) ([eee47cf](https://github.com/strausmann/mcp-dockhand/commit/eee47cfe7c6fafc6889f2b3c9c6c7f4c112fb791))
+
 ## [1.21.0](https://github.com/strausmann/mcp-dockhand/compare/v1.20.0...v1.21.0) (2026-11-25)
 
 ### Features
