@@ -5,6 +5,40 @@ All notable changes to **MCP-Dockhand** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.0](https://github.com/strausmann/mcp-dockhand/compare/v1.20.0...v1.21.0) (2026-11-25)
+
+### Features
+
+* **tools:** read-only mode and tool allow/deny filter ([#318](https://github.com/strausmann/mcp-dockhand/issues/318)) ([2ceeeb0](https://github.com/strausmann/mcp-dockhand/commit/2ceeeb057558cdf002b4ae6d2903b74c3f6199d0)), closes [#254](https://github.com/strausmann/mcp-dockhand/issues/254)
+
+### Bug Fixes
+
+* **deps:** patch body-parser, undici and minimatch advisories ([#347](https://github.com/strausmann/mcp-dockhand/issues/347)) ([34a816d](https://github.com/strausmann/mcp-dockhand/commit/34a816d0bed656d668b3fe5ee63b5b6bf8745c1d))
+
+## [1.20.0](https://github.com/strausmann/mcp-dockhand/compare/v1.19.1...v1.20.0) (2026-11-24)
+
+### Features
+
+* **tools:** cover the endpoints and optional fields added in Dockhand 1.0.55-1.0.59 ([6617f96](https://github.com/strausmann/mcp-dockhand/commit/6617f969c1b7f8b006ffa7586b43c2a13bce248c)), references [#340](https://github.com/strausmann/mcp-dockhand/issues/340)
+
+### Bug Fixes
+
+* **tools:** state the real scope and side effects of the 1.0.59 tool descriptions ([a0efac4](https://github.com/strausmann/mcp-dockhand/commit/a0efac44a188ce9a322265991b504bd05c14d713)), references [#340](https://github.com/strausmann/mcp-dockhand/issues/340)
+
+### Documentation
+
+* **api:** regenerate coverage and body-contract report for the 1.0.59 tools ([1e4876e](https://github.com/strausmann/mcp-dockhand/commit/1e4876ef55d6e6838aec83833337dd8467afafdb)), references [#340](https://github.com/strausmann/mcp-dockhand/issues/340)
+
+## [1.19.1](https://github.com/strausmann/mcp-dockhand/compare/v1.19.0...v1.19.1) (2026-11-24)
+
+### Bug Fixes
+
+* **git-stacks:** describe get_git_stack_webhook and get_git_webhook as the triggers they are ([011a325](https://github.com/strausmann/mcp-dockhand/commit/011a3255d6835c90fddd5cd61668bfcc0e7fdfc7)), closes [#317](https://github.com/strausmann/mcp-dockhand/issues/317)
+* **git-stacks:** keep webhook-secret redaction off user-keyed maps and keep __proto__ keys ([7a2163c](https://github.com/strausmann/mcp-dockhand/commit/7a2163c1c8421529e923c112606eb64a59a9103a)), references [#326](https://github.com/strausmann/mcp-dockhand/issues/326)
+* **git-stacks:** never return stored webhook secrets from git stack and repository tools ([9f58c7c](https://github.com/strausmann/mcp-dockhand/commit/9f58c7c90ee6070292b082035e10d54f051f802b)), closes [#326](https://github.com/strausmann/mcp-dockhand/issues/326)
+* **git-stacks:** put the read tool first in webhook trigger descriptions ([d0c6054](https://github.com/strausmann/mcp-dockhand/commit/d0c6054637a1ae2071c39aa13f6b7f04a65eefa4)), references [#317](https://github.com/strausmann/mcp-dockhand/issues/317)
+* **git-stacks:** redact webhook secrets at every depth and from every git tool ([ea6a626](https://github.com/strausmann/mcp-dockhand/commit/ea6a6265c3c36792099dad5d0f3821808c1e2b67)), references [#326](https://github.com/strausmann/mcp-dockhand/issues/326)
+
 ## [1.19.0](https://github.com/strausmann/mcp-dockhand/compare/v1.18.1...v1.19.0) (2026-10-23)
 
 ### Features
