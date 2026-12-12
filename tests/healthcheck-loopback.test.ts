@@ -35,22 +35,34 @@ function extractHealthcheckCommands(text: string): string[] {
   return commands;
 }
 
+// Since native TLS support, both healthchecks run `node dist/healthcheck.js` (it can speak HTTPS
+// to a self-signed certificate; BusyBox wget could not reliably). The loopback guarantee therefore
+// lives in src/healthcheck.ts, and these tests pin (a) that both files call that script and
+// (b) that the script's target is 127.0.0.1 and never the hostname "localhost".
+
 describe('container healthcheck uses IPv4 loopback (127.0.0.1), not localhost', () => {
-  it('Dockerfile HEALTHCHECK targets 127.0.0.1', () => {
+  it('Dockerfile HEALTHCHECK runs the healthcheck script', () => {
     const dockerfile = readFileSync(join(repoRoot, 'Dockerfile'), 'utf-8');
     const [healthcheckLine] = extractHealthcheckCommands(dockerfile);
 
     expect(healthcheckLine).toBeDefined();
-    expect(healthcheckLine).toContain('127.0.0.1:8080/health');
-    expect(healthcheckLine).not.toMatch(/localhost:8080/);
+    expect(healthcheckLine).toContain('dist/healthcheck.js');
   });
 
-  it('docker-compose.yml healthcheck test targets 127.0.0.1', () => {
+  it('docker-compose.yml healthcheck test runs the healthcheck script', () => {
     const compose = readFileSync(join(repoRoot, 'docker-compose.yml'), 'utf-8');
     const [healthcheckTest] = extractHealthcheckCommands(compose);
 
     expect(healthcheckTest).toBeDefined();
-    expect(healthcheckTest).toContain('127.0.0.1:8080/health');
-    expect(healthcheckTest).not.toMatch(/localhost:8080/);
+    expect(healthcheckTest).toContain('dist/healthcheck.js');
+  });
+
+  it('the healthcheck script targets 127.0.0.1 by default and never "localhost"', () => {
+    const source = readFileSync(join(repoRoot, 'src', 'healthcheck.ts'), 'utf-8');
+    // Source guard (a behavioral test cannot tell the two apart on a dual-stack CI host).
+    // Limitation: it matches text, so a comment mentioning the word would trip the second check;
+    // comments in that file say "loopback" instead.
+    expect(source).toContain("opts.host ?? '127.0.0.1'");
+    expect(source.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/['"]localhost['"]/);
   });
 });

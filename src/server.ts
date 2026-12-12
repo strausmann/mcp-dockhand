@@ -7,6 +7,7 @@
  */
 
 import type { Server as HttpServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -33,6 +34,15 @@ import { logger } from './utils/logger.js';
 import { extendLogContext, log } from './utils/log-context.js';
 import { createAccessLogMiddleware } from './utils/access-log-middleware.js';
 import { parseTrustedProxies } from './utils/client-ip.js';
+import {
+  certificateExpiryWarning,
+  describeCertificate,
+  loadTlsConfig,
+  readTlsMaterial,
+  shouldWarnPlaintextBearer,
+  watchTlsFiles,
+  type TlsConfig,
+} from './tls.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
 
@@ -40,6 +50,8 @@ export interface ServerConfig {
   dockhand: DockhandConfig;
   port: number;
   host?: string;
+  /** Overrides MCP_TLS_* from the environment (tests). Omitted -> read from the environment. */
+  tls?: TlsConfig;
 }
 
 interface SessionEntry {
@@ -59,6 +71,9 @@ function createMcpServer(client: DockhandClient): McpServer {
 }
 
 export async function createServer(config: ServerConfig): Promise<HttpServer> {
+  // Resolved first so a bad TLS setting aborts startup before anything else is built (fail closed).
+  const tlsConfig = config.tls ?? loadTlsConfig(process.env);
+  const tlsMaterial = tlsConfig ? readTlsMaterial(tlsConfig) : undefined;
   const client = new DockhandClient(config.dockhand);
   const lifecycle = getSessionLifecycleConfig();
   const security = getTransportSecurityConfig(config.port);
@@ -357,22 +372,48 @@ export async function createServer(config: ServerConfig): Promise<HttpServer> {
   });
 
   const host = config.host || '0.0.0.0';
-  return await new Promise<HttpServer>((resolve) => {
-    const httpServer = app.listen(config.port, host, () => {
+  const scheme = tlsConfig ? 'https' : 'http';
+  return await new Promise<HttpServer>((resolve, reject) => {
+    const onListening = (): void => {
       logger.info(
         {
           component: 'server',
           version: pkg.version,
           host,
           port: config.port,
+          protocol: scheme,
           dockhandUrl: config.dockhand.url,
-          health: `http://localhost:${config.port}/health`,
-          mcp: `http://localhost:${config.port}/mcp`,
+          health: `${scheme}://localhost:${config.port}/health`,
+          mcp: `${scheme}://localhost:${config.port}/mcp`,
           logLevel: logger.level,
           trustedProxies: trustedProxies.isEmpty ? 'none' : 'configured',
         },
         'MCP Dockhand server listening',
       );
+      if (tlsConfig && tlsMaterial) {
+        const info = describeCertificate(tlsMaterial.cert);
+        logger.info(
+          {
+            component: 'tls',
+            minVersion: tlsConfig.minVersion,
+            subject: info.subject,
+            san: info.subjectAltName,
+            validTo: info.validTo,
+            daysRemaining: info.daysRemaining,
+            fingerprint256: info.fingerprint256,
+          },
+          'TLS enabled',
+        );
+        const expiry = certificateExpiryWarning(info);
+        if (expiry) logger.warn({ component: 'tls', validTo: info.validTo }, expiry);
+      }
+      if (shouldWarnPlaintextBearer({ tlsEnabled: !!tlsConfig, host, hasBearerToken: !!security.authToken })) {
+        logger.warn(
+          { component: 'security' },
+          'bearer token over plaintext HTTP: MCP_AUTH_TOKEN is set but the listener is not loopback-only and TLS is ' +
+            'off (set MCP_TLS_CERT_FILE and MCP_TLS_KEY_FILE, or terminate TLS in front of this server)',
+        );
+      }
       logger.info(
         {
           component: 'session',
@@ -383,6 +424,24 @@ export async function createServer(config: ServerConfig): Promise<HttpServer> {
         'session lifecycle configured',
       );
       resolve(httpServer);
-    });
+    };
+
+    let httpServer: HttpServer;
+    if (tlsConfig && tlsMaterial) {
+      const httpsServer = createHttpsServer(
+        { cert: tlsMaterial.cert, key: tlsMaterial.key, minVersion: tlsConfig.minVersion },
+        app,
+      );
+      const stopWatching = watchTlsFiles(httpsServer, tlsConfig, { cert: tlsMaterial.cert, key: tlsMaterial.key }, logger);
+      httpsServer.on('close', stopWatching);
+      httpServer = httpsServer;
+      httpServer.once('error', (error) => {
+        stopWatching();
+        reject(error);
+      });
+      httpServer.listen(config.port, host, onListening);
+    } else {
+      httpServer = app.listen(config.port, host, onListening);
+    }
   });
 }

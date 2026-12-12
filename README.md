@@ -85,6 +85,9 @@ DOCKHAND_URL=https://your-server.com DOCKHAND_USERNAME=admin DOCKHAND_PASSWORD=s
 | `MCP_ALLOWED_HOSTS` | No | *(unset — Host check disabled)* | Comma-separated `Host` header allowlist for `/mcp` (DNS-rebinding protection). **Opt-in**: unset means no Host check at all (pre-existing behavior, so existing deployments aren't broken by an update). Recommended once you set it up — see [Securing the transport](#securing-the-transport) |
 | `MCP_ALLOWED_ORIGINS` | No | *(unset — Origin check disabled)* | Comma-separated `Origin` header allowlist for `/mcp`. Opt-in, same as above. Only enforced when a caller actually sends an `Origin` header at all (non-browser MCP clients typically don't) |
 | `MCP_AUTH_TOKEN` | No | *(unset — endpoint unauthenticated)* | Shared secret required as `Authorization: Bearer <token>` on every `/mcp` request. Opt-in; recommended once the endpoint is reachable beyond your own loopback — see [Securing the transport](#securing-the-transport) |
+| `MCP_TLS_CERT_FILE` | No | *(unset — plain HTTP)* | PEM certificate (a full chain is fine) to serve `/mcp` and `/health` over HTTPS. Must be set together with `MCP_TLS_KEY_FILE`; one without the other aborts startup. See [Native HTTPS](#native-https-tls) |
+| `MCP_TLS_KEY_FILE` | No | *(unset — plain HTTP)* | PEM private key matching `MCP_TLS_CERT_FILE` |
+| `MCP_TLS_MIN_VERSION` | No | `TLSv1.2` | Minimum TLS version, `TLSv1.2` or `TLSv1.3`. Anything else aborts startup |
 | `MCP_READ_ONLY` | No | `false` | `true`/`1`/`yes` registers only read tools (no state change, no outbound network access; only the documented exceptions); `false`/`0`/`no`/empty keeps everything. Values are case-insensitive. Any other value is a startup error. See [Read-only mode and tool filter](#read-only-mode-and-tool-filter) |
 | `MCP_TOOLS_ALLOW` | No | *(unset — all tools)* | Comma-separated tool names or `*` patterns; when set, only matching tools are registered. Under `MCP_READ_ONLY`, an exact name (no `*`) also re-admits that write tool |
 | `MCP_TOOLS_DENY` | No | *(unset)* | Comma-separated tool names or `*` patterns that are never registered. Always wins over `MCP_TOOLS_ALLOW` |
@@ -134,6 +137,79 @@ MCP_ALLOWED_HOSTS=dock-mcp.internal.example.com
 #MCP_ALLOWED_HOSTS=100.100.50.40:8222
 MCP_AUTH_TOKEN=<a long random secret, e.g. `openssl rand -hex 32`>
 ```
+
+### Native HTTPS (TLS)
+
+The server can terminate TLS itself, which is the simplest way to keep the bearer token off the
+wire when there is no reverse proxy (for example a LAN client talking straight to the container).
+Set both variables and the listener switches from HTTP to HTTPS; set neither and nothing changes:
+
+```bash
+MCP_TLS_CERT_FILE=/certs/tls.crt   # PEM, may contain the whole chain
+MCP_TLS_KEY_FILE=/certs/tls.key    # PEM, unencrypted
+#MCP_TLS_MIN_VERSION=TLSv1.3       # default TLSv1.2
+```
+
+- **Fail closed.** Only one of the two variables, an unreadable file, a malformed PEM, or a key that
+  does not belong to the certificate stops the server at startup with a message naming the
+  problem. It never falls back to plain HTTP.
+- **Startup log.** The `tls` log line shows the certificate subject, SAN, expiry date and SHA-256
+  fingerprint (never key material). A certificate that expires in under 14 days, or already has,
+  is logged as a warning. Without TLS, a set `MCP_AUTH_TOKEN` on a non-loopback `MCP_HOST` logs
+  `bearer token over plaintext HTTP`.
+- **Renewal without a restart.** The directories holding the two files are watched, and `SIGHUP`
+  triggers a reload too. A new, valid pair is served to *new* connections right away (existing
+  connections keep the old certificate until they close). If the new pair is invalid (for
+  example the certificate was replaced before its key), the previous certificate stays active
+  and a `TLS reload skipped` warning is logged; the next change retries. Mount the directory,
+  not a single file, when you run in Docker, so replaced files are seen.
+- **`MCP_ALLOWED_HOSTS`** still applies unchanged: list the `host:port` your clients use, and make
+  sure that hostname is in the certificate's SAN, otherwise clients reject the certificate.
+- **Container healthcheck.** The image's healthcheck is `node dist/healthcheck.js`. It probes
+  `127.0.0.1` and, when `MCP_TLS_CERT_FILE` is set, uses HTTPS **without verifying the
+  certificate**, so a self-signed or internal-CA certificate does not make the container
+  `unhealthy`. This is limited to the loopback probe inside the container.
+
+#### Example: self-signed certificate or internal CA
+
+A throwaway self-signed certificate (a name or address clients will use must be in the SAN):
+
+```bash
+mkdir -p certs && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -keyout certs/tls.key -out certs/tls.crt -days 365 \
+  -subj "/CN=dock-mcp.internal.example.com" \
+  -addext "subjectAltName=DNS:dock-mcp.internal.example.com,IP:192.0.2.10"
+chmod 600 certs/tls.key
+```
+
+For anything long-lived, prefer a small internal CA, so clients trust one CA file instead of one
+certificate per server and renewals need no client change:
+
+```bash
+# once: the CA
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+  -keyout ca.key -out ca.pem -subj "/CN=Internal CA"
+# per server: key + CSR, signed by the CA
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -keyout certs/tls.key -out server.csr -subj "/CN=dock-mcp.internal.example.com"
+openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 365 \
+  -extfile <(printf 'subjectAltName=DNS:dock-mcp.internal.example.com,IP:192.0.2.10') \
+  -out certs/tls.crt
+```
+
+Docker Compose: mount the directory read-only and set the two variables (see the commented
+lines in `docker-compose.yml`):
+
+```yaml
+    environment:
+      - MCP_TLS_CERT_FILE=/certs/tls.crt
+      - MCP_TLS_KEY_FILE=/certs/tls.key
+    volumes:
+      - ./certs:/certs:ro
+```
+
+The key must be readable by the container user (uid `1001`). After renewing, replace the files
+in place (or `docker kill -s HUP mcp-dockhand` to reload immediately).
 
 ### Read-only mode and tool filter
 
@@ -333,8 +409,35 @@ Add to your MCP settings:
 > ```
 >
 > **Send the token only over an encrypted transport.** A bearer over plain `http://` on a
-> shared network can be sniffed — terminate TLS at a reverse proxy, or reach the server over
-> a WireGuard/Tailscale/VPN link (the app-layer HTTP is then encrypted by the tunnel).
+> shared network can be sniffed — enable [native HTTPS](#native-https-tls), terminate TLS at a
+> reverse proxy, or reach the server over a WireGuard/Tailscale/VPN link (the app-layer HTTP is
+> then encrypted by the tunnel).
+>
+> **With native HTTPS and a self-signed or internal-CA certificate**, use an `https://` URL and
+> start Claude Code with `NODE_EXTRA_CA_CERTS` pointing at the CA file (or, for a self-signed
+> server certificate, the certificate itself). Without it Claude Code cannot verify the server
+> and the connection fails:
+>
+> ```json
+> {
+>   "mcpServers": {
+>     "dockhand": {
+>       "type": "http",
+>       "url": "https://dock-mcp.internal.example.com:8080/mcp",
+>       "headers": { "Authorization": "Bearer ${DOCKHAND_MCP_TOKEN}" }
+>     }
+>   }
+> }
+> ```
+>
+> ```bash
+> NODE_EXTRA_CA_CERTS=/path/to/ca.pem claude
+> ```
+>
+> The variable is read by the Node/Claude Code process **at startup**, so it must be in the
+> environment `claude` is launched from (not set afterwards from inside a session). Verified
+> against Claude Code 2.1.335: the same `https://` self-signed server reports `failed` without
+> the variable and `connected` with it. It is additive: the system trust store stays in use.
 >
 > Export `DOCKHAND_MCP_TOKEN` in the environment Claude Code is launched from (e.g. from a
 > gitignored `.env` you `source` before starting). The `Host`/`host:port` you connect to
