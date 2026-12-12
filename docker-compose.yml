@@ -16,14 +16,22 @@ services:
       # (getRequestBodyLimitConfig treats "" as unset). Raise it so load_image can
       # accept larger base64-inflated tars. See README / .env.example.
       - MCP_MAX_REQUEST_BODY_BYTES=${MCP_MAX_REQUEST_BODY_BYTES:-}
+      # Optional native HTTPS (see README, "Native HTTPS"). Mount the PEM files read-only
+      # and uncomment; both must be set together, otherwise startup fails (no HTTP fallback).
+      # - MCP_TLS_CERT_FILE=/certs/tls.crt
+      # - MCP_TLS_KEY_FILE=/certs/tls.key
+      # - MCP_TLS_MIN_VERSION=TLSv1.2
       # Optional tool filter (see README, "Read-only mode and tool filter"). Uncomment to use.
       # - MCP_READ_ONLY=true
       # - MCP_TOOLS_ALLOW=*,scan_image
       # - MCP_TOOLS_DENY=*_backup_*
+    # volumes:
+    #   - ./certs:/certs:ro
     healthcheck:
-      # 127.0.0.1, not localhost: avoids the IPv6-loopback resolution issue
-      # on Alpine/musl (see Dockerfile HEALTHCHECK comment, fixes #92, #84).
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      # Probes 127.0.0.1 (not localhost: IPv6-loopback issue on Alpine/musl, fixes
+      # #92, #84) and switches to HTTPS, without certificate verification, when
+      # MCP_TLS_CERT_FILE is set (see Dockerfile HEALTHCHECK comment).
+      test: ["CMD", "node", "dist/healthcheck.js"]
       interval: 30s
       timeout: 5s
       retries: 3

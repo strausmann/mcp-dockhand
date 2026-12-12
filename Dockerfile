@@ -42,10 +42,9 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/docs/dockhand-openapi.json ./docs/dockhand-openapi.json
 USER mcp
 EXPOSE 8080
-# Use 127.0.0.1 explicitly, not localhost: on Alpine/musl, BusyBox wget
-# resolves "localhost" to the IPv6 loopback (::1) first, but the server
-# only binds the IPv4 wildcard address (0.0.0.0), so every probe against
-# "localhost" fails with "Connection refused" even though the server is
-# healthy (fixes #92, #84).
-HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/health || exit 1
+# dist/healthcheck.js probes /health on 127.0.0.1 (not "localhost": on Alpine/musl
+# it can resolve to the IPv6 loopback while the server binds IPv4, fixes #92, #84). It
+# speaks HTTPS without verifying the certificate when MCP_TLS_CERT_FILE is set, which
+# the busybox wget used before could not do reliably for self-signed certificates.
+HEALTHCHECK --interval=30s --timeout=5s CMD ["node", "dist/healthcheck.js"]
 CMD ["node", "dist/index.js"]
