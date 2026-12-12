@@ -10,7 +10,7 @@
 > hartes Gate in `scripts/validate-mcp-tools.mjs` (Exit 1 + Auto-Issue) — hier weiterhin nur
 > zur Übersicht gelistet. Die übrigen drei Typen bleiben vollständig advisory.
 
-**Erzeugt:** 2026-12-12T10:29:34.578Z
+**Erzeugt:** 2026-12-12T10:42:38.536Z
 
 ## Zusammenfassung
 
@@ -125,7 +125,7 @@ Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehl
 | `restart_stack` | POST | `/api/stacks/{name}/restart` | - | stacks.ts:110 |
 | `run_backup_config` | POST | `/api/backup/configs/{configId}/run` | - | backup-configs.ts:158 |
 | `run_schedule_now` | POST | `/api/schedules/{type}/{scheduleId}/run` | - | schedules.ts:56 |
-| `scan_all_vulnerabilities` | POST | `/api/vulnerabilities/scan-all` | - | vulnerabilities.ts:76 |
+| `scan_all_vulnerabilities` | POST | `/api/vulnerabilities/scan-all` | - | vulnerabilities.ts:77 |
 | `set_default_registry` | POST | `/api/registries/{registryId}/default` | - | registries.ts:56 |
 | `start_container` | POST | `/api/containers/{containerId}/start` | - | containers.ts:178 |
 | `start_stack` | POST | `/api/stacks/{name}/start` | - | stacks.ts:90 |

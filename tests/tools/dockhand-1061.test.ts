@@ -15,7 +15,8 @@
  *     omitted (docs/omitted-endpoints.json).
  *   src/routes/api/vulnerabilities/{,count,export}/+server.ts and scan-all/+server.ts:
  *     `env` may be a comma-separated list since v1.0.61; count only merges WITHOUT groupBy
- *     (with groupBy the handler reads the first id and ignores the rest).
+ *     (with groupBy the single-environment path answers 400 "Invalid env" for a list,
+ *     vuln-access.ts authorizeVulnAccess).
  *   src/routes/api/images/scan/+server.ts: GET answers 400 "env is required" when auth is on.
  */
 import { describe, it, expect, vi } from 'vitest';
@@ -24,6 +25,7 @@ import { registerEnvironmentTools } from '../../src/tools/environments.js';
 import { registerSystemTools } from '../../src/tools/system.js';
 import { registerVulnerabilityTools } from '../../src/tools/vulnerabilities.js';
 import { registerImageTools } from '../../src/tools/images.js';
+import { describeTool } from '../../src/openapi/describe-tool.js';
 import { TOOL_ENDPOINT_MAP } from '../../src/openapi/tool-endpoint-map.js';
 
 type ToolHandler = (args: Record<string, unknown>) => Promise<unknown>;
@@ -155,6 +157,15 @@ describe('set_environment_build_cache_prune (1.0.60)', () => {
   });
 });
 
+describe('set_environment_build_cache_prune description (1.0.60)', () => {
+  it('says that the call replaces the schedule and what is kept', () => {
+    const text = describeTool('set_environment_build_cache_prune');
+    expect(text).toContain('replaces the whole schedule');
+    expect(text).toContain('lastPruned, lastResult');
+    expect(text).toContain('{success, settings}');
+  });
+});
+
 describe('trigger_environment_build_cache_prune (1.0.60)', () => {
   it('runs PUT /api/environments/{id}/build-cache-prune without a body', async () => {
     const { client } = await call(registerEnvironmentTools, 'trigger_environment_build_cache_prune', { environmentId: 4 });
@@ -238,11 +249,12 @@ describe('multi-environment vulnerability endpoints (1.0.61)', () => {
     expect(only.client.post).toHaveBeenCalledWith(`${ENV}/scan-all`, undefined, { env: '4,6' });
   });
 
-  it('refuses groupBy together with further environments instead of returning single-environment data as if merged', async () => {
+  it('refuses groupBy together with further environments (Dockhand would answer 400 Invalid env)', async () => {
     const ctx = setup(registerVulnerabilityTools);
     const result = await handlerOf(ctx, 'get_vulnerability_count')({ environmentId: 1, groupBy: 'stack', additionalEnvironmentIds: [2] });
     expect(isError(result)).toBe(true);
     expect((out(result) as { error?: string }).error).toContain('groupBy is single-environment only');
+    expect((out(result) as { error?: string }).error).toContain('Invalid env');
     expect(ctx.client.get).not.toHaveBeenCalled();
   });
 

@@ -44,11 +44,12 @@ export function registerVulnerabilityTools(server: McpServer, client: DockhandCl
       additionalEnvironmentIds: ADDITIONAL_ENVIRONMENT_IDS,
     },
     async ({ environmentId, groupBy, additionalEnvironmentIds }) => {
-      // The handler merges several environments only WITHOUT groupBy; with groupBy it reads
-      // the first id (parseInt) and silently ignores the rest, which would look like a
-      // merged result. Refuse instead of returning single-environment data as if merged.
+      // The handler merges several environments only WITHOUT groupBy. With groupBy the request
+      // takes the single-environment path, where authorizeVulnAccess parses `env` with
+      // Number() and answers 400 "Invalid env" for a list (vuln-access.ts, v1.0.61). Refuse
+      // client-side so the caller gets a clear message instead.
       if (groupBy !== undefined && envQuery(environmentId, additionalEnvironmentIds) !== environmentId) {
-        throw new Error('groupBy is single-environment only: Dockhand ignores every environment but the first when groupBy is set. Call once per environment, or drop groupBy to merge.');
+        throw new Error('groupBy is single-environment only: Dockhand rejects an environment list combined with groupBy (400 "Invalid env"). Call once per environment, or drop groupBy to merge.');
       }
       const query: Record<string, string | number> = { env: envQuery(environmentId, additionalEnvironmentIds) as string | number };
       if (groupBy !== undefined) query.groupBy = groupBy;
