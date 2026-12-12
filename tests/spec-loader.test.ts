@@ -42,14 +42,14 @@ describe('specOperation', () => {
 describe('specInfoVersion', () => {
   it("returns the real spec's info.version (used by get_tool_manifest, src/tools/meta.ts)", () => {
     // Same committed spec every other test in this file resolves operations against
-    // (docs/dockhand-openapi.json) — its info.version is currently "1.0.59" (pin: the
-    // v1.0.59 release tag, 0b194bd). Re-pin this literal whenever
+    // (docs/dockhand-openapi.json) — its info.version is currently "1.0.61" (pin: the
+    // v1.0.61 release tag, c1c7367). Re-pin this literal whenever
     // scripts/fetch-openapi.mjs (SOURCE_COMMIT) is bumped, same as
     // PINNED_DOCKHAND_OPENAPI_COMMIT in src/openapi/pinned.ts.
     //
     // Upstream does not always regenerate src/lib/openapi.generated.json before the
     // release commit bumps package.json (the v1.0.54 tag shipped a spec saying "1.0.53"),
     // so the literal mirrors the spec as shipped, not the tag name.
-    expect(specInfoVersion()).toBe('1.0.59');
+    expect(specInfoVersion()).toBe('1.0.61');
   });
 });
