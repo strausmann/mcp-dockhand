@@ -132,7 +132,11 @@ export function registerImageTools(server: McpServer, client: DockhandClient): v
   registerTool(server, 'list_image_scans',
     {
       image: z.string().describe('Image name/reference to look up (required by the real endpoint)'),
-      environmentId: z.number().optional().describe('Environment ID'),
+      // Dockhand 1.0.61 (src/routes/api/images/scan/+server.ts): with authentication on, the
+      // handler answers 400 "env is required" without it (the same SHA can be scanned in
+      // several environments, so the scope check needs a concrete one). Left optional here
+      // because an instance with authentication off still accepts the call without it.
+      environmentId: z.number().optional().describe('Environment ID. Required when Dockhand authentication is enabled (1.0.61+ answers 400 "env is required" without it)'),
       scanner: z.enum(['grype', 'trivy']).optional().describe('Filter the cached result by scanner type'),
     },
     async ({ image, environmentId, scanner }) => {

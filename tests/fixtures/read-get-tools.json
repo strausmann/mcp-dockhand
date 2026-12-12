@@ -42,6 +42,7 @@
   "get_default_secret_provider",
   "get_dependencies",
   "get_environment",
+  "get_environment_build_cache_prune",
   "get_environment_image_prune",
   "get_environment_notification",
   "get_environment_order",

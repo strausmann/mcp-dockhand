@@ -297,6 +297,23 @@ const DETACH_DELETES_GIT_STACK =
   'earlier deploy on disk (409 otherwise).';
 
 /**
+ * `set_environment_build_cache_prune` replaces the schedule rather than patching it. The
+ * handler (Finsys/dockhand v1.0.61, src/routes/api/environments/[id]/build-cache-prune/+server.ts)
+ * rebuilds the whole settings object from the body: an omitted `cronExpression` falls back to
+ * "0 3 * * 0", an omitted `pruneMode` to "dangling", an omitted `until`/`reservedSpace` to
+ * none. Only `lastPruned` and `lastResult` are carried over from the stored settings. The
+ * schedule is registered when `enabled` is true and unregistered otherwise; the response is
+ * `{success, settings}` with the settings as stored.
+ */
+const BUILD_CACHE_PRUNE_REPLACES_THE_SCHEDULE =
+  'NOTE: this replaces the whole schedule, it does not patch it. Any field you leave out ' +
+  'resets to its default (cronExpression "0 3 * * 0", pruneMode "dangling", no until, no ' +
+  'reservedSpace); only the last-run record (lastPruned, lastResult) is kept. The cron job is ' +
+  'registered when enabled is true and removed otherwise. Returns {success, settings} with the ' +
+  'settings as stored. Read them first with get_environment_build_cache_prune if you only want ' +
+  'to change one field.';
+
+/**
  * attach_stack_to_git (#340, security audit run 9): the summary ("Convert an internal stack to
  * Git management") does not say that from then on the REPOSITORY's compose file is what gets
  * deployed (Finsys/dockhand v1.0.59, src/routes/api/stacks/[name]/attach/+server.ts flips the
@@ -349,4 +366,5 @@ export const TOOL_DESCRIPTION_SUFFIXES: Readonly<Record<string, string>> = {
   cancel_job: JOB_CANCEL_IS_COOPERATIVE,
   export_image: EXPORT_IMAGE_RETURNS_BASE64_TAR,
   export_volume: EXPORT_VOLUME_RETURNS_BASE64_TAR,
+  set_environment_build_cache_prune: BUILD_CACHE_PRUNE_REPLACES_THE_SCHEDULE,
 };

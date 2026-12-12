@@ -92,4 +92,18 @@ describe('tool policy through tools/list', () => {
       expect(byName.get(n)?.annotations, n).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     }
   });
+
+  // Dockhand 1.0.60 build-cache tools: the GET only reads settings; the three others change
+  // the schedule or delete cache.
+  it('classifies the 1.0.60 build-cache tools: GET is read, the rest are write', async () => {
+    const readOnly = buildToolPolicy(
+      { MCP_READ_ONLY: 'true' },
+      { endpointMap: TOOL_ENDPOINT_MAP, metaToolNames: META_TOOL_NAMES },
+    );
+    const names = (await listTools(readOnly)).map((t) => t.name);
+    expect(names).toContain('get_environment_build_cache_prune');
+    for (const n of ['set_environment_build_cache_prune', 'trigger_environment_build_cache_prune', 'prune_build_cache']) {
+      expect(names, n).not.toContain(n);
+    }
+  });
 });

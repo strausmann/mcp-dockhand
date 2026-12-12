@@ -410,4 +410,42 @@ export function registerEnvironmentTools(server: McpServer, client: DockhandClie
       return jsonResponse(await client.put(`/api/environments/${encodePath(environmentId)}/image-prune`, undefined));
     }
   );
+  // Dockhand 1.0.60 (src/routes/api/environments/[id]/build-cache-prune/+server.ts). The same
+  // GET/POST/PUT trio as image-prune, but the POST body is modeled field by field because the
+  // handler does NOT merge: `enabled: data.enabled ?? false`, `cronExpression ||` the default
+  // '0 3 * * 0', `pruneMode` anything but 'all' becomes 'dangling', `until`/`reservedSpace`
+  // become undefined when absent. A partial body therefore resets the omitted settings, which
+  // is why `enabled` is required here (an omitted value would silently disable the schedule).
+  registerTool(server, 'get_environment_build_cache_prune',
+    { environmentId: z.number().describe('Environment ID') },
+    async ({ environmentId }) => {
+      return jsonResponse(await client.get(`/api/environments/${encodePath(environmentId)}/build-cache-prune`));
+    }
+  );
+
+  registerTool(server, 'set_environment_build_cache_prune',
+    {
+      environmentId: z.number().describe('Environment ID'),
+      enabled: z.boolean().describe('Whether the scheduled prune runs. Required: the handler stores false for an omitted value, so a body without it would disable the schedule'),
+      cronExpression: z.string().optional().describe('Cron expression of the schedule (an invalid one is rejected with 400). Omitted resets to the default "0 3 * * 0"'),
+      pruneMode: z.enum(['dangling', 'all']).optional().describe('"all" prunes all unused build cache, "dangling" only dangling cache. Omitted resets to "dangling"'),
+      until: z.string().optional().describe('Age filter, e.g. "336h": only cache older than this is pruned. Omitted resets to no age filter'),
+      reservedSpace: z.number().int().positive().optional().describe('Bytes of build cache to keep. Omitted resets to none'),
+    },
+    async ({ environmentId, enabled, cronExpression, pruneMode, until, reservedSpace }) => {
+      const body: Record<string, unknown> = { enabled };
+      if (cronExpression !== undefined) body.cronExpression = cronExpression;
+      if (pruneMode !== undefined) body.pruneMode = pruneMode;
+      if (until !== undefined) body.until = until;
+      if (reservedSpace !== undefined) body.reservedSpace = reservedSpace;
+      return jsonResponse(await client.post(`/api/environments/${encodePath(environmentId)}/build-cache-prune`, body));
+    }
+  );
+
+  registerTool(server, 'trigger_environment_build_cache_prune',
+    { environmentId: z.number().describe('Environment ID') },
+    async ({ environmentId }) => {
+      return jsonResponse(await client.put(`/api/environments/${encodePath(environmentId)}/build-cache-prune`, undefined));
+    }
+  );
 }
