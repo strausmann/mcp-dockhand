@@ -10,7 +10,7 @@
 > hartes Gate in `scripts/validate-mcp-tools.mjs` (Exit 1 + Auto-Issue) — hier weiterhin nur
 > zur Übersicht gelistet. Die übrigen drei Typen bleiben vollständig advisory.
 
-**Erzeugt:** 2026-11-24T17:37:23.387Z
+**Erzeugt:** 2026-12-12T10:29:34.578Z
 
 ## Zusammenfassung
 
@@ -18,7 +18,7 @@
 |-----|--------|-----------|
 | BODY_PARAM_UNKNOWN | 11 | Das Tool sendet ein Body-Feld, das der OpenAPI-Contract nicht kennt (nach Ausschluss der Query-/Path-Parameter der Operation). |
 | UNTYPED_PASSTHROUGH | 54 | Das Tool hat ein untypisiertes `z.record(...)`-Feld (z.B. `settings`), obwohl der Endpunkt einen aufgelösten Contract hat — statisch nicht vollständig prüfbar. |
-| BODY_CONTRACT_UNRESOLVED | 40 | Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehlende `@openapi`-JSDoc-Annotation im Dockhand-Fork). |
+| BODY_CONTRACT_UNRESOLVED | 42 | Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehlende `@openapi`-JSDoc-Annotation im Dockhand-Fork). |
 
 ## BODY_PARAM_UNKNOWN (11)
 
@@ -99,7 +99,7 @@ Das Tool hat ein untypisiertes `z.record(...)`-Feld (z.B. `settings`), obwohl de
 | `validate_stack_compose` | POST | `/api/stacks/{name}/validate` | `compose` | stacks.ts:948 |
 | `validate_stack_env` | POST | `/api/stacks/{name}/env/validate` | - | stacks.ts:778 |
 
-## BODY_CONTRACT_UNRESOLVED (40)
+## BODY_CONTRACT_UNRESOLVED (42)
 
 Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehlende `@openapi`-JSDoc-Annotation im Dockhand-Fork).
 
@@ -115,16 +115,17 @@ Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehl
 | `logout` | POST | `/api/auth/logout` | - | auth.ts:210 |
 | `pause_container` | POST | `/api/containers/{containerId}/pause` | - | containers.ts:208 |
 | `prune_all` | POST | `/api/prune/all` | - | system.ts:230 |
+| `prune_build_cache` | POST | `/api/prune/build-cache` | - | system.ts:264 |
 | `prune_containers` | POST | `/api/prune/containers` | - | system.ts:237 |
 | `prune_images` | POST | `/api/prune/images` | - | system.ts:244 |
-| `prune_networks` | POST | `/api/prune/networks` | - | system.ts:251 |
-| `prune_volumes` | POST | `/api/prune/volumes` | - | system.ts:258 |
+| `prune_networks` | POST | `/api/prune/networks` | - | system.ts:271 |
+| `prune_volumes` | POST | `/api/prune/volumes` | - | system.ts:278 |
 | `release_volume_browse` | POST | `/api/volumes/{volumeName}/browse/release` | - | volumes.ts:75 |
 | `restart_container` | POST | `/api/containers/{containerId}/restart` | - | containers.ts:198 |
 | `restart_stack` | POST | `/api/stacks/{name}/restart` | - | stacks.ts:110 |
 | `run_backup_config` | POST | `/api/backup/configs/{configId}/run` | - | backup-configs.ts:158 |
 | `run_schedule_now` | POST | `/api/schedules/{type}/{scheduleId}/run` | - | schedules.ts:56 |
-| `scan_all_vulnerabilities` | POST | `/api/vulnerabilities/scan-all` | - | vulnerabilities.ts:48 |
+| `scan_all_vulnerabilities` | POST | `/api/vulnerabilities/scan-all` | - | vulnerabilities.ts:76 |
 | `set_default_registry` | POST | `/api/registries/{registryId}/default` | - | registries.ts:56 |
 | `start_container` | POST | `/api/containers/{containerId}/start` | - | containers.ts:178 |
 | `start_stack` | POST | `/api/stacks/{name}/start` | - | stacks.ts:90 |
@@ -142,6 +143,7 @@ Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehl
 | `test_oidc_provider` | POST | `/api/auth/oidc/{providerId}/test` | - | auth.ts:51 |
 | `toggle_schedule` | POST | `/api/schedules/{type}/{scheduleId}/toggle` | - | schedules.ts:66 |
 | `toggle_system_schedule` | POST | `/api/schedules/system/{scheduleId}/toggle` | - | schedules.ts:73 |
+| `trigger_environment_build_cache_prune` | PUT | `/api/environments/{environmentId}/build-cache-prune` | - | environments.ts:448 |
 | `trigger_environment_image_prune` | PUT | `/api/environments/{environmentId}/image-prune` | - | environments.ts:410 |
 | `unpause_container` | POST | `/api/containers/{containerId}/unpause` | - | containers.ts:218 |
 | `upload_container_file` | POST | `/api/containers/{containerId}/files/upload` | - | containers.ts:471 |

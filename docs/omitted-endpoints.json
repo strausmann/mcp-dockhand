@@ -208,5 +208,12 @@
     "reason": "Dismisses the warning that the instance listens beyond localhost with authentication off and a writable Docker socket (Dockhand 1.0.55+, #340). Answers 403 whenever authentication is on, and when it is off the warning is the operator's only notice of an unauthenticated, Docker-socket-capable instance. Dismissing it is a human decision, not something an agent should do on the operator's behalf. The read side is get_exposure_status.",
     "adr": "docs/adr/0001-omission-registry.md",
     "date": "2026-11-24"
+  },
+  {
+    "method": "GET",
+    "path": "/api/container-events",
+    "reason": "Endless Server-Sent-Events stream (Dockhand 1.0.61, Finsys/dockhand src/routes/api/container-events/+server.ts): it never completes, emitting `connected`, a `heartbeat` every 5 seconds and a `change` event per container state change, so a request/response MCP tool has nothing to return. It exists to keep the UI's container lists fresh; an agent reads current state with list_containers. Same reasoning as GET /api/events and the other stream endpoints.",
+    "adr": "docs/adr/0001-omission-registry.md",
+    "date": "2026-12-12"
   }
 ]

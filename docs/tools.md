@@ -2,9 +2,9 @@
 
 # Tools
 
-Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tools are registered; see [README → Read-only mode and tool filter](../README.md#read-only-mode-and-tool-filter). Endpoints and summaries come from the Dockhand OpenAPI spec pinned at commit `0b194bd584a9c13fa97646ff8679b089e284a2af`.
+Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tools are registered; see [README → Read-only mode and tool filter](../README.md#read-only-mode-and-tool-filter). Endpoints and summaries come from the Dockhand OpenAPI spec pinned at commit `c1c7367fb1a3367c1a51a5a80478598af8a08036`.
 
-**Tools:** 399 · **read:** 155 · **write:** 244
+**Tools:** 403 · **read:** 156 · **write:** 247
 
 | Tool | Mode | Method | Path | Summary |
 | --- | --- | --- | --- | --- |
@@ -105,7 +105,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `export_image` | read | GET | `/api/images/{id}/export` | Export a Docker image as a downloadable tar (or tar.gz) stream |
 | `export_image_scan` | read | GET | `/api/images/scan/export` | Export the cached vulnerability findings for a single image as json, csv, or sarif |
 | `export_volume` | write | GET | `/api/volumes/{name}/export` | Export a Docker volume (or a sub-path) as a downloadable archive — streaming tar, gzip-compressed tar.gz, or raw single-file bytes |
-| `export_vulnerabilities` | read | GET | `/api/vulnerabilities/export` | Export an environment's aggregated vulnerability findings as json or csv, matching the grid's filters and sort |
+| `export_vulnerabilities` | read | GET | `/api/vulnerabilities/export` | Export one or several environments' aggregated vulnerability findings as json or csv, matching the grid's filters and sort |
 | `get_activity_events` | read | GET | `/api/activity/events` | Stream live container activity and environment-status events over Server-Sent Events |
 | `get_activity_feed` | read | GET | `/api/activity` | Query container activity events with filters and pagination |
 | `get_activity_stats` | read | GET | `/api/activity/stats` | Get aggregate container activity statistics (totals and counts by action) |
@@ -146,6 +146,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `get_default_secret_provider` | read | GET | `/api/secret-providers/default` | Get the global default secret provider preselected for new stacks |
 | `get_dependencies` | read | GET | `/api/dependencies` | Return the combined list of npm dependencies and external tool images (grype, trivy), sorted by name, excluding Dockhand itself |
 | `get_environment` | read | GET | `/api/environments/{id}` | Get a single environment by id, including its parsed labels and public IP |
+| `get_environment_build_cache_prune` | read | GET | `/api/environments/{id}/build-cache-prune` | Get the automatic build-cache-prune schedule settings for an environment |
 | `get_environment_image_prune` | read | GET | `/api/environments/{id}/image-prune` | Get the automatic image-prune schedule settings for an environment |
 | `get_environment_notification` | read | GET | `/api/environments/{id}/notifications/{notificationId}` | Get one notification-channel link for an environment |
 | `get_environment_order` | read | GET | `/api/preferences/environment-order` | Retrieve the saved environment order (environment ids, most preferred first) |
@@ -185,7 +186,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `get_privacy_policy` | read | GET | `/api/legal/privacy` | Return the bundled PRIVACY.txt — as JSON by default, or as raw text/plain when format=text |
 | `get_profile` | read | GET | `/api/profile` | Get the authenticated user's own profile |
 | `get_profile_preferences` | read | GET | `/api/profile/preferences` | Get the current user's UI preferences (theme, fonts, editor options) |
-| `get_prometheus_metrics` | read | GET | `/metrics` | Prometheus metrics endpoint (disabled and 404s unless EXPORT_METRICS=true; public if app auth is disabled or EXPORT_METRICS_PUBLIC=true, otherwise requires a session or bearer token) |
+| `get_prometheus_metrics` | read | GET | `/metrics` | Prometheus metrics endpoint (disabled and 404s unless EXPORT_METRICS=true; public if app auth is disabled or EXPORT_METRICS_PUBLIC=true, otherwise requires a session or bearer token; refused for an environment-scoped Enterprise user, who must not read the instance-wide snapshot) |
 | `get_registry` | read | GET | `/api/registries/{id}` | Get a single registry by ID with the password stripped (only a hasCredentials flag) |
 | `get_registry_catalog` | write | GET | `/api/registry/catalog` | List repositories in a registry's V2 catalog (with Harbor project-API fallback), paginated |
 | `get_registry_tag_info` | write | GET | `/api/registry/tag-info` | Resolve the compressed size and creation date of a single registry tag from its manifest (lazy per-tag fetch for the registry browser) |
@@ -269,7 +270,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `list_templates` | write | GET | `/api/templates` | Return the normalized app templates aggregated from all enabled template sources (server-side cached for 1 hour) |
 | `list_users` | read | GET | `/api/users` | List all local/SSO users |
 | `list_volumes` | read | GET | `/api/volumes` | List Docker volumes for an environment; returns an empty array when no environment is specified |
-| `list_vulnerabilities` | read | GET | `/api/vulnerabilities` | A filtered, sorted page of aggregated vulnerability findings for an environment |
+| `list_vulnerabilities` | read | GET | `/api/vulnerabilities` | A filtered, sorted page of aggregated vulnerability findings for one or several environments |
 | `load_image` | write | POST | `/api/images/load` | Load a Docker image from an uploaded tar (docker load) for air-gapped hosts |
 | `logout` | write | POST | `/api/auth/logout` | Destroy the current session (clears the dockhand_session cookie) |
 | `pause_container` | write | POST | `/api/containers/{id}/pause` | Pause all processes in a running container (requires the container 'stop' permission) |
@@ -278,6 +279,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `probe_backup_stack_dir` | write | GET | `/api/backup/stack-dir-listing` | Probe the target host and list the actual contents of a stack's directory, for the backup create/edit dialog's file picker |
 | `probe_secret_provider` | write | POST | `/api/secret-providers/{id}/probe` | Live-probe which key NAMES exist in a stored provider (names only, values never leave the server) |
 | `prune_all` | write | POST | `/api/prune/all` | Prune all unused Docker resources (containers, images, volumes and networks) in a single operation |
+| `prune_build_cache` | write | POST | `/api/prune/build-cache` | Prune the Docker build cache, streaming progress as a Server-Sent Events job |
 | `prune_containers` | write | POST | `/api/prune/containers` | Prune (delete) all stopped containers in the target environment |
 | `prune_images` | write | POST | `/api/prune/images` | Prune unused Docker images, streaming progress as a Server-Sent Events job |
 | `prune_networks` | write | POST | `/api/prune/networks` | Prune (delete) all unused Docker networks in the target environment |
@@ -312,7 +314,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `run_backup_restore` | write | POST | `/api/backup/restore` | Restore a backup snapshot in-place or to a new location, streaming progress as a Server-Sent Events job |
 | `run_container_exec` | write | POST | `/api/containers/{id}/exec/run` | Run a finite command in a container and wait for the result, returning stdout, stderr and the exit code (a non-interactive alternative to the terminal exec endpoint). |
 | `run_schedule_now` | write | POST | `/api/schedules/{type}/{id}/run` | Manually trigger a single run of a schedule (outside its cron), by type and id |
-| `scan_all_vulnerabilities` | write | POST | `/api/vulnerabilities/scan-all` | Scan every image in an environment for vulnerabilities, streaming per-image progress as Server-Sent Events |
+| `scan_all_vulnerabilities` | write | POST | `/api/vulnerabilities/scan-all` | Scan every image across one or several environments for vulnerabilities, streaming per-image progress as Server-Sent Events |
 | `scan_image` | write | POST | `/api/images/scan` | Start a vulnerability scan of an image and stream scan progress as Server-Sent Events, persisting the results |
 | `scan_stacks` | write | POST | `/api/stacks/scan` | Scan a given filesystem path (or all configured external paths when none is given) for compose stacks, flagging which discovered stacks are already running |
 | `search_registry` | write | GET | `/api/registry/search` | Search for images by name in Docker Hub or a configured private registry (direct + catalog fallback) |
@@ -324,6 +326,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `set_dashboard_preferences` | write | POST | `/api/dashboard/preferences` | Update the current user's dashboard preferences (only provided fields are merged) |
 | `set_default_registry` | write | POST | `/api/registries/{id}/default` | Mark a registry as the default registry |
 | `set_default_secret_provider` | write | PUT | `/api/secret-providers/default` | Set or clear the global default secret provider |
+| `set_environment_build_cache_prune` | write | POST | `/api/environments/{id}/build-cache-prune` | Save the automatic build-cache-prune schedule for an environment (registers/unregisters the croner job) |
 | `set_environment_image_prune` | write | POST | `/api/environments/{id}/image-prune` | Save the automatic image-prune schedule for an environment (registers/unregisters the croner job) |
 | `set_environment_order` | write | POST | `/api/preferences/environment-order` | Save the environment order |
 | `set_environment_remote_stacks_dir` | write | POST | `/api/environments/{id}/remote-stacks-dir` | Set (or clear) the per-environment remote stacks directory for a direct (agentless) daemon |
@@ -365,6 +368,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `test_secret_provider_config` | write | POST | `/api/secret-providers/test` | Test an unsaved provider config (before creating the provider) |
 | `toggle_schedule` | write | POST | `/api/schedules/{type}/{id}/toggle` | Toggle a schedule's enabled/disabled state (registers/unregisters the croner job accordingly) |
 | `toggle_system_schedule` | write | POST | `/api/schedules/system/{id}/toggle` | Toggle one of the three built-in system cleanup jobs (schedule/event/scanner cleanup) on or off |
+| `trigger_environment_build_cache_prune` | write | PUT | `/api/environments/{id}/build-cache-prune` | Immediately run a build cache prune for an environment (outside its schedule) |
 | `trigger_environment_image_prune` | write | PUT | `/api/environments/{id}/image-prune` | Immediately run an image prune for an environment (outside its schedule) |
 | `trigger_git_webhook` | write | GET | `/api/git/stacks/{id}/webhook` | GET webhook trigger for a git stack, with the secret passed as the `secret` query parameter |
 | `trigger_test_notification` | write | POST | `/api/notifications/trigger-test` | Trigger a real notification for a given event type (development/testing helper) |

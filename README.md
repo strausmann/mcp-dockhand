@@ -447,7 +447,7 @@ sharing the workaround ([#90](https://github.com/strausmann/mcp-dockhand/issues/
 | `scan_image` | Vulnerability scan (Trivy/Grype) |
 | `export_image` | Export image as tarball |
 
-### Environments (18 tools)
+### Environments (21 tools)
 
 | Tool | Description |
 |------|-------------|
@@ -465,6 +465,9 @@ sharing the workaround ([#90](https://github.com/strausmann/mcp-dockhand/issues/
 | `set_environment_update_check` | Set update-check settings |
 | `get_environment_image_prune` | Get image prune settings |
 | `set_environment_image_prune` | Set image prune settings |
+| `get_environment_build_cache_prune` | Get build-cache prune schedule |
+| `set_environment_build_cache_prune` | Set build-cache prune schedule (replaces the whole schedule; omitted fields reset to defaults) |
+| `trigger_environment_build_cache_prune` | Prune the build cache now |
 | `list_environment_notifications` | List notifications |
 | `create_environment_notification` | Create notification |
 | `get_environment_notification` | Get notification |
@@ -586,7 +589,7 @@ sharing the workaround ([#90](https://github.com/strausmann/mcp-dockhand/issues/
 | `get_registry_image` | Get image from registry |
 | `get_registry_tags` | Get image tags |
 
-### System & Settings (22 tools)
+### System & Settings (23 tools)
 
 | Tool | Description |
 |------|-------------|
@@ -609,6 +612,7 @@ sharing the workaround ([#90](https://github.com/strausmann/mcp-dockhand/issues/
 | `activate_license` | Activate license by name and key |
 | `get_prometheus_metrics` | Prometheus metrics |
 | `prune_all` | Prune all resources |
+| `prune_build_cache` | Prune the Docker build cache (all or dangling, optional age filter and reserved space) |
 | `get_exposure_status` | Whether the instance is exposed without auth and with a writable Docker socket |
 | `get_pinned_digest_report` | Whether a moved digest on a pinned image is reported |
 | `set_pinned_digest_report` | Turn that report on or off |

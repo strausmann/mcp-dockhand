@@ -245,6 +245,26 @@ export function registerSystemTools(server: McpServer, client: DockhandClient): 
     }
   );
 
+  // Dockhand 1.0.60, src/routes/api/prune/build-cache/+server.ts. Query params env, all
+  // ("true" prunes all unused cache, anything else only dangling), until and reserved-space
+  // (hyphenated, as the handler reads it). Like prune_images it is a streamed job: the client
+  // sends Accept: application/json, which makes createJobResponse answer synchronously.
+  registerTool(server, 'prune_build_cache',
+    {
+      environmentId: z.number().describe('Environment ID'),
+      all: z.boolean().optional().describe('true prunes all unused build cache; omitted or false prunes only dangling cache (docker builder prune default)'),
+      until: z.string().optional().describe('Age filter, e.g. "336h" or "24h": prune only cache older than this (Go duration or timestamp)'),
+      reservedSpace: z.number().int().nonnegative().optional().describe('Bytes of build cache to keep'),
+    },
+    async ({ environmentId, all, until, reservedSpace }) => {
+      const query: Record<string, string | number | undefined> = { env: environmentId };
+      if (all !== undefined) query.all = String(all);
+      if (until !== undefined) query.until = until;
+      if (reservedSpace !== undefined) query['reserved-space'] = reservedSpace;
+      return jsonResponse(await client.post('/api/prune/build-cache', undefined, query));
+    }
+  );
+
   registerTool(server, 'prune_networks',
     { environmentId: z.number().describe('Environment ID') },
     async ({ environmentId }) => {
