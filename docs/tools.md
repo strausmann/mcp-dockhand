@@ -2,7 +2,7 @@
 
 # Tools
 
-Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tools are registered; see [README → Read-only mode and tool filter](../README.md#read-only-mode-and-tool-filter). Endpoints and summaries come from the Dockhand OpenAPI spec pinned at commit `c1c7367fb1a3367c1a51a5a80478598af8a08036`.
+Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tools are registered; see [README → Read-only mode and tool filter](../README.md#read-only-mode-and-tool-filter). Endpoints and summaries come from the Dockhand OpenAPI spec pinned at commit `cef5bdb9341b78b898a399e66aefa37bdd568aad`.
 
 **Tools:** 403 · **read:** 156 · **write:** 247
 
