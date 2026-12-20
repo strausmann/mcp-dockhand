@@ -4,8 +4,8 @@
 > Wird täglich vom Workflow `.github/workflows/api-schema-sync.yml` neu erzeugt und bei
 > Änderung committet. Grundlage: `docs/dockhand-openapi.json` (via `deriveRoutesFromOpenapi()`).
 
-**Erzeugt:** 2026-12-12T10:29:30.865Z
-**Dockhand-Upstream-Commit:** `c1c7367fb1a3367c1a51a5a80478598af8a08036`
+**Erzeugt:** 2026-12-14T06:26:17.045Z
+**Dockhand-Upstream-Commit:** `cef5bdb9341b78b898a399e66aefa37bdd568aad`
 **Schema-Endpunkte gesamt:** 292
 
 ## Coverage
