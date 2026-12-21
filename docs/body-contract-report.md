@@ -10,7 +10,7 @@
 > hartes Gate in `scripts/validate-mcp-tools.mjs` (Exit 1 + Auto-Issue) — hier weiterhin nur
 > zur Übersicht gelistet. Die übrigen drei Typen bleiben vollständig advisory.
 
-**Erzeugt:** 2026-12-12T10:42:38.536Z
+**Erzeugt:** 2026-12-21T06:19:40.456Z
 
 ## Zusammenfassung
 
@@ -18,7 +18,7 @@
 |-----|--------|-----------|
 | BODY_PARAM_UNKNOWN | 11 | Das Tool sendet ein Body-Feld, das der OpenAPI-Contract nicht kennt (nach Ausschluss der Query-/Path-Parameter der Operation). |
 | UNTYPED_PASSTHROUGH | 54 | Das Tool hat ein untypisiertes `z.record(...)`-Feld (z.B. `settings`), obwohl der Endpunkt einen aufgelösten Contract hat — statisch nicht vollständig prüfbar. |
-| BODY_CONTRACT_UNRESOLVED | 42 | Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehlende `@openapi`-JSDoc-Annotation im Dockhand-Fork). |
+| BODY_CONTRACT_UNRESOLVED | 41 | Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehlende `@openapi`-JSDoc-Annotation im Dockhand-Fork). |
 
 ## BODY_PARAM_UNKNOWN (11)
 
@@ -99,7 +99,7 @@ Das Tool hat ein untypisiertes `z.record(...)`-Feld (z.B. `settings`), obwohl de
 | `validate_stack_compose` | POST | `/api/stacks/{name}/validate` | `compose` | stacks.ts:948 |
 | `validate_stack_env` | POST | `/api/stacks/{name}/env/validate` | - | stacks.ts:778 |
 
-## BODY_CONTRACT_UNRESOLVED (42)
+## BODY_CONTRACT_UNRESOLVED (41)
 
 Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehlende `@openapi`-JSDoc-Annotation im Dockhand-Fork).
 
@@ -108,7 +108,6 @@ Für diesen body-tragenden Endpunkt liegt (noch) kein OpenAPI-Contract vor (fehl
 | `check_container_updates` | POST | `/api/containers/check-updates` | - | containers.ts:480 |
 | `deploy_git_repository` | POST | `/api/git/repositories/{repositoryId}/deploy` | - | git-stacks.ts:327 |
 | `deploy_git_stack` | POST | `/api/git/stacks/{stackId}/deploy` | - | git-stacks.ts:140 |
-| `deploy_git_stack_stream` | POST | `/api/git/stacks/{stackId}/deploy-stream` | - | git-stacks.ts:479 |
 | `detach_git_stack` | POST | `/api/git/stacks/{stackId}/detach` | - | git-stacks.ts:452 |
 | `init_backup_destination` | POST | `/api/backup/destinations/{destinationId}/init` | - | backup-destinations.ts:140 |
 | `load_image` | POST | `/api/images/load` | - | images.ts:40 |

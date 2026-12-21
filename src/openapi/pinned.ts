@@ -9,4 +9,4 @@
  * `SOURCE_COMMIT` — update both together whenever the pinned commit changes.
  */
 
-export const PINNED_DOCKHAND_OPENAPI_COMMIT = 'c1c7367fb1a3367c1a51a5a80478598af8a08036';
+export const PINNED_DOCKHAND_OPENAPI_COMMIT = 'fc9d70a229b33acd9c163a3b0bc3c67cd8fc9f7c';

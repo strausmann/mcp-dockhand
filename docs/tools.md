@@ -2,7 +2,7 @@
 
 # Tools
 
-Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tools are registered; see [README → Read-only mode and tool filter](../README.md#read-only-mode-and-tool-filter). Endpoints and summaries come from the Dockhand OpenAPI spec pinned at commit `c1c7367fb1a3367c1a51a5a80478598af8a08036`.
+Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tools are registered; see [README → Read-only mode and tool filter](../README.md#read-only-mode-and-tool-filter). Endpoints and summaries come from the Dockhand OpenAPI spec pinned at commit `fc9d70a229b33acd9c163a3b0bc3c67cd8fc9f7c`.
 
 **Tools:** 403 · **read:** 156 · **write:** 247
 
@@ -84,7 +84,7 @@ Every tool with its read/write mode. Under `MCP_READ_ONLY=true` only `read` tool
 | `delete_tag` | write | DELETE | `/api/tags/{id}` | Delete a catalog tag (removes it from every container and stack) |
 | `delete_template_source` | write | DELETE | `/api/templates/sources` | Delete a custom template source by ID |
 | `delete_user` | write | DELETE | `/api/users/{id}` | Delete a user by id; deleting the last admin while auth is enabled disables authentication and requires confirmDisableAuth |
-| `deploy_git_repository` | write | POST | `/api/git/repositories/{id}/deploy` | Deploy the compose stack(s) defined in a git repository (clones/pulls, then runs docker compose) |
+| `deploy_git_repository` | write | POST | `/api/git/repositories/{id}/deploy` | Deploy the repository's compose file as one stack named after the repository (clones/pulls, then runs docker compose) |
 | `deploy_git_stack` | write | POST | `/api/git/stacks/{id}/deploy` | Deploy a git stack, streaming the deploy log as SSE result events via the job-response channel |
 | `deploy_git_stack_stream` | write | POST | `/api/git/stacks/{id}/deploy-stream` | Deploy a git stack with live progress; streams SSE, or returns a jobId to poll (Accept negotiated) |
 | `deploy_stack` | write | POST | `/api/stacks/{name}/deploy` | Deploy (docker compose up) a stack, optionally pulling images, building, and force-recreating; progress and the final result stream over Server-Sent Events |
