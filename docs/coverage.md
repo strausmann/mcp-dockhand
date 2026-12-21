@@ -4,25 +4,40 @@
 > Wird täglich vom Workflow `.github/workflows/api-schema-sync.yml` neu erzeugt und bei
 > Änderung committet. Grundlage: `docs/dockhand-openapi.json` (via `deriveRoutesFromOpenapi()`).
 
-**Erzeugt:** 2026-12-12T10:29:30.865Z
-**Dockhand-Upstream-Commit:** `c1c7367fb1a3367c1a51a5a80478598af8a08036`
-**Schema-Endpunkte gesamt:** 292
+**Erzeugt:** 2026-12-21T06:19:38.704Z
+**Dockhand-Upstream-Commit:** `fc9d70a229b33acd9c163a3b0bc3c67cd8fc9f7c`
+**Schema-Endpunkte gesamt:** 296
 
 ## Coverage
 
-**100.0%** (392/392 in-Scope-Endpunkte haben ein MCP-Tool)
+**99.0%** (392/396 in-Scope-Endpunkte haben ein MCP-Tool)
 
 | Status | Anzahl |
 |--------|--------|
 | COVERED | 392 |
-| MISSING_TOOL | 0 |
+| MISSING_TOOL | 4 |
 | Deliberately omitted (Registry, siehe unten) | 5 |
 | ORPHANED_TOOL | 0 |
 | Bewusst ausgeschlossen (Streams, Callbacks, interne Routen) | 26 |
 
-## MISSING_TOOL
+## MISSING_TOOL — nach Bereich
 
-Keine — alle in-Scope-Endpunkte haben ein MCP-Tool.
+Endpunkte, die laut Schema existieren, aber (noch) kein MCP-Tool haben — gruppiert nach dem
+ersten Pfad-Segment nach `/api/`:
+
+### git (1)
+
+| HTTP | Pfad | Path-Parameter |
+|------|------|----------------|
+| GET | `/api/git/stacks/{id}/review` | id |
+
+### registry (3)
+
+| HTTP | Pfad | Path-Parameter |
+|------|------|----------------|
+| GET | `/api/registry/dhi/catalog` | - |
+| GET | `/api/registry/dhi/categories` | - |
+| GET | `/api/registry/dhi/included` | - |
 
 ## Deliberately omitted (with reason)
 
