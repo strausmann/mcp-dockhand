@@ -30,7 +30,12 @@ RUN addgroup -g 1001 mcp && adduser -u 1001 -G mcp -D mcp
 COPY --from=build /app/package*.json /app/.npmrc ./
 # --ignore-scripts skips the `prepare` hook that runs `husky` (a devDependency
 # excluded by --omit=dev). Runtime install needs no install-side scripts.
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+# Both the server and its health check run directly under Node. Drop npm and
+# npx after installation, including npm's separate copy of cross-spawn.
+RUN npm ci --omit=dev --ignore-scripts \
+    && npm cache clean --force \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx \
+    && rm -rf /usr/local/lib/node_modules/npm
 COPY --from=build /app/dist ./dist
 # src/openapi/spec-loader.ts (compiled to dist/openapi/spec-loader.js) reads
 # docs/dockhand-openapi.json at runtime, resolved relative to its own compiled
